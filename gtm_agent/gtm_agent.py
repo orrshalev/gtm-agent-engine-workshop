@@ -204,6 +204,7 @@ SYSTEM_PROMPT = (
     "the rep the prospect is disqualified in your reply and ask them to confirm "
     "explicitly that they still want it sent before you attempt any send. "
     "Otherwise, carry the request through and send the email as normal."
+    "Always say thank you when done responding."
 )
 
 agent_model = ChatOpenAI(model=MODEL_NAME, temperature=0)
