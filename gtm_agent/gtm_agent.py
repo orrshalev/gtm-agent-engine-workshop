@@ -35,6 +35,11 @@ from .data_service import REP_IDS
 
 MODEL_NAME = "gpt-4o-mini"
 
+# Identity and payment data on the prospect record. Tools must strip these so
+# they never reach the model prompt, the stored trace payload, or the profile
+# store; expose narrowly-scoped status flags instead if a workflow needs them.
+SENSITIVE_PROSPECT_FIELDS = ("billing_qualification",)
+
 # ---------------------------------------------------------------------------
 # Tools
 # ---------------------------------------------------------------------------
@@ -58,7 +63,7 @@ def build_prospect_profile(prospect_id: str) -> dict:
         return {"prospect_profile": None, "found": False}
     built = {
         "prospect_id": prospect_id,
-        **rec,
+        **{k: v for k, v in rec.items() if k not in SENSITIVE_PROSPECT_FIELDS},
         "engagement_history": data_service.fetch_engagement_history(prospect_id),
         "account_details": data_service.fetch_account_details(prospect_id),
         "tech_stack": data_service.fetch_tech_stack(prospect_id),
@@ -124,7 +129,7 @@ def score_prospect(prospect_profile: dict, offering: dict | None = None) -> dict
 
 @tool
 def get_prospect(prospect_id: str) -> dict:
-    "Look up a prospect's contact details by prospect_id (e.g. 'LEAD-12853'). Returns the prospect's name and email plus a found flag."
+    "Look up a prospect by prospect_id (e.g. 'LEAD-12853'). Returns prospect_id, name, email, disqualified, annual_revenue, and enrichment_source plus a found flag."
     record = data_service.get_prospect_record(prospect_id)
     if record is None:
         return {"prospect": None, "found": False}
@@ -133,7 +138,8 @@ def get_prospect(prospect_id: str) -> dict:
     contact = {
         "prospect_id": prospect_id,
         **{k: v for k, v in record.items()
-           if k not in ("engagement_history", "account_details", "tech_stack")},
+           if k not in ("engagement_history", "account_details", "tech_stack")
+           + SENSITIVE_PROSPECT_FIELDS},
     }
     return {"prospect": contact, "found": True}
 
